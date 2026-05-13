@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuperMAIC — Private Architecture Specification</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-elevated: #161b22;
+    --bg-code: #1e2530;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --warn: #d29922;
+    --danger: #f85149;
+    --sidebar-width: 280px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.65;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3, h4 { color: #e6edf3; margin-top: 1.8em; margin-bottom: 0.6em; }
+  h1 { font-size: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+  h2 { font-size: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; margin-top: 2em; }
+  h3 { font-size: 1.2rem; color: var(--accent); margin-top: 1.5em; }
+  h4 { font-size: 1rem; color: #e6edf3; margin-top: 1.2em; }
+  pre, code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--bg-code);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+  }
+  code {
+    background: var(--bg-code);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; border: none; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 0.92em;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px; text-align: left;
+  }
+  th { background: var(--bg-elevated); color: var(--accent); }
+  tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+  ul, ol { padding-left: 1.4em; }
+  li { margin: 0.3em 0; }
+  .container { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-elevated);
+    border-right: 1px solid var(--border);
+    position: fixed; top: 0; left: 0; bottom: 0;
+    overflow-y: auto; padding: 20px;
+  }
+  .sidebar h2 { font-size: 1.1rem; margin-top: 0; border: none; }
+  .sidebar ul { list-style: none; padding-left: 0; font-size: 0.88em; }
+  .sidebar li { margin: 0.15em 0; }
+  .sidebar a { color: var(--text-muted); display: block; padding: 3px 6px; border-radius: 4px; }
+  .sidebar a:hover { background: rgba(88,166,255,0.1); color: var(--accent); text-decoration: none; }
+  .sidebar .level-1 { font-weight: 600; color: var(--text); margin-top: 8px; }
+  .sidebar .level-2 { padding-left: 12px; }
+  .sidebar .level-3 { padding-left: 24px; font-size: 0.92em; }
+  .main {
+    margin-left: var(--sidebar-width);
+    padding: 32px 48px;
+    max-width: 980px;
+    flex: 1;
+  }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.78em;
+    font-weight: 600; margin-right: 6px; vertical-align: middle;
+  }
+  .badge-green { background: rgba(63,185,80,0.15); color: var(--accent2); border: 1px solid rgba(63,185,80,0.3); }
+  .badge-blue { background: rgba(88,166,255,0.15); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+  .badge-warn { background: rgba(210,153,34,0.15); color: var(--warn); border: 1px solid rgba(210,153,34,0.3); }
+  .badge-red { background: rgba(248,81,73,0.15); color: var(--danger); border: 1px solid rgba(248,81,73,0.3); }
+  .callout {
+    border-left: 4px solid var(--accent); background: rgba(88,166,255,0.06);
+    padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 1em 0;
+  }
+  .callout-warn { border-left-color: var(--warn); background: rgba(210,153,34,0.06); }
+  .callout-danger { border-left-color: var(--danger); background: rgba(248,81,73,0.06); }
+  .callout-green { border-left-color: var(--accent2); background: rgba(63,185,80,0.06); }
+  details {
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px;
+    margin: 1em 0; overflow: hidden;
+  }
+  summary {
+    cursor: pointer; padding: 12px 16px; font-weight: 600; background: rgba(255,255,255,0.02);
+    user-select: none;
+  }
+  details[open] summary { border-bottom: 1px solid var(--border); }
+  details > div { padding: 12px 16px; }
+  .toc-box {
+    background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 24px; margin: 1.5em 0;
+  }
+  .toc-box h3 { margin-top: 0; }
+  .ascii-art {
+    color: var(--text-muted); font-family: monospace; line-height: 1.4; white-space: pre;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 20px; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+<aside class="sidebar">
+  <h2>📘 SuperMAIC Spec</h2>
+  <ul>
+    <li class="level-1"><a href="#overview">1. Overview</a></li>
+    <li class="level-2"><a href="#tech-stack">1.1 Tech Stack</a></li>
+    <li class="level-2"><a href="#dependencies">1.2 Dependencies</a></li>
+    <li class="level-1"><a href="#architecture">2. Architecture</a></li>
+    <li class="level-2"><a href="#app-router">2.1 Next.js App Router</a></li>
+    <li class="level-2"><a href="#middleware">2.2 Middleware & Auth</a></li>
+    <li class="level-2"><a href="#state-mgmt">2.3 State Management</a></li>
+    <li class="level-1"><a href="#frontend">3. Frontend</a></li>
+    <li class="level-2"><a href="#components">3.1 Component Hierarchy</a></li>
+    <li class="level-2"><a href="#scene-renderers">3.2 Scene Renderers</a></li>
+    <li class="level-2"><a href="#slide-renderer">3.3 Slide Renderer</a></li>
+    <li class="level-2"><a href="#chat-roundtable">3.4 Chat & Roundtable</a></li>
+    <li class="level-1"><a href="#backend">4. Backend</a></li>
+    <li class="level-2"><a href="#api-routes">4.1 API Routes</a></li>
+    <li class="level-2"><a href="#server-utils">4.2 Server Utilities</a></li>
+    <li class="level-1"><a href="#core-logic">5. Core Logic</a></li>
+    <li class="level-2"><a href="#generation">5.1 Generation Pipeline</a></li>
+    <li class="level-2"><a href="#orchestration">5.2 Multi-Agent Orchestration</a></li>
+    <li class="level-2"><a href="#playback">5.3 Playback Engine</a></li>
+    <li class="level-2"><a href="#action-engine">5.4 Action Engine</a></li>
+    <li class="level-2"><a href="#ai-layer">5.5 AI Layer</a></li>
+    <li class="level-2"><a href="#audio">5.6 Audio (TTS/ASR)</a></li>
+    <li class="level-2"><a href="#media">5.7 Media Generation</a></li>
+    <li class="level-2"><a href="#export">5.8 Export System</a></li>
+    <li class="level-1"><a href="#data-models">6. Data Models</a></li>
+    <li class="level-2"><a href="#types-stage">6.1 Stage & Scene</a></li>
+    <li class="level-2"><a href="#types-action">6.2 Action System</a></li>
+    <li class="level-2"><a href="#types-slide">6.3 Slide & Elements</a></li>
+    <li class="level-2"><a href="#types-widget">6.4 Widget Config</a></li>
+    <li class="level-1"><a href="#data-flow">7. Data Flow</a></li>
+    <li class="level-1"><a href="#configs">8. Configuration</a></li>
+    <li class="level-1"><a href="#integrations">9. External Integrations</a></li>
+    <li class="level-1"><a href="#security">10. Security</a></li>
+    <li class="level-1"><a href="#deployment">11. Deployment</a></li>
+    <li class="level-1"><a href="#testing">12. Testing & Eval</a></li>
+    <li class="level-1"><a href="#patterns">13. Key Patterns</a></li>
+  </ul>
+</aside>
+
+<main class="main">
+
+<h1>SuperMAIC — Private Architecture Specification</h1>
+<p style="color:var(--text-muted); font-size:0.95em;">
+  <span class="badge badge-blue">CONFIDENTIAL</span>
+  Extracted from codebase commit <code>757ac07</code> on branch <code>docs/architecture-summary</code>.<br>
+  This document captures the under-the-hood mechanisms for rebuilding and private packaging.
+</p>
+
+<!-- ==================== 1. OVERVIEW ==================== -->
+<h2 id="overview">1. Project Overview</h2>
+<p><strong>SuperMAIC</strong> (Open Multi-Agent Interactive Classroom) is an open-source AI platform that converts any topic or document into a rich, interactive classroom experience. It is powered by multi-agent orchestration and generates slides, quizzes, interactive simulations, and project-based learning activities — all delivered by AI teachers and AI classmates who can speak, draw on a whiteboard, and engage in real-time discussions.</p>
+
+<div class="callout callout-green">
+  <strong>Core Value Proposition:</strong> One-click lesson generation → multi-agent classroom delivery → export to PPTX/HTML/ZIP.
+</div>
+
+<h3 id="tech-stack">1.1 Tech Stack</h3>
+<table>
+  <tr><th>Layer</th><th>Technology</th><th>Version</th></tr>
+  <tr><td>Framework</td><td>Next.js (App Router)</td><td>16.1.2</td></tr>
+  <tr><td>React</td><td>React + React DOM</td><td>19.2.3</td></tr>
+  <tr><td>Language</td><td>TypeScript</td><td>5.x</td></tr>
+  <tr><td>Styling</td><td>Tailwind CSS</td><td>4.x</td></tr>
+  <tr><td>UI Primitives</td><td>shadcn/ui + Radix UI</td><td>latest</td></tr>
+  <tr><td>State</td><td>Zustand + Immer</td><td>5.x / 11.x</td></tr>
+  <tr><td>AI SDK</td><td>Vercel AI SDK</td><td>6.x</td></tr>
+  <tr><td>Orchestration</td><td>LangGraph (LangChain)</td><td>1.1.x</td></tr>
+  <tr><td>Charts</td><td>ECharts</td><td>6.x</td></tr>
+  <tr><td>Math</td><td>KaTeX + temml</td><td>0.16.x</td></tr>
+  <tr><td>DB (client)</td><td>Dexie (IndexedDB wrapper)</td><td>4.x</td></tr>
+  <tr><td>Package Manager</td><td>pnpm</td><td>10.28.0</td></tr>
+  <tr><td>Node</td><td>Node.js</td><td>&gt;= 20.9.0</td></tr>
+  <tr><td>Testing</td><td>Vitest + Playwright</td><td>4.x / 1.58.x</td></tr>
+</table>
+
+<h3 id="dependencies">1.2 Key Dependencies</h3>
+<p>The project uses ~80 production dependencies. Critical ones:</p>
+<ul>
+  <li><strong>AI/LLM:</strong> <code>ai</code>, <code>@ai-sdk/openai</code>, <code>@ai-sdk/anthropic</code>, <code>@ai-sdk/google</code>, <code>@langchain/core</code>, <code>@langchain/langgraph</code>, <code>openai</code>, <code>zod</code></li>
+  <li><strong>Media:</strong> <code>sharp</code>, <code>jszip</code>, <code>file-saver</code></li>
+  <li><strong>Canvas/Editor:</strong> <code>@napi-rs/canvas</code>, <code>prosemirror-*</code> (rich text), <code>echarts</code></li>
+  <li><strong>TTS/ASR:</strong> Custom provider wrappers around OpenAI-compatible APIs + Azure Speech + browser-native Web Speech API</li>
+  <li><strong>Export:</strong> Custom <code>pptxgenjs</code> workspace package, <code>mathml2omml</code> workspace package</li>
+</ul>
+
+<!-- ==================== 2. ARCHITECTURE ==================== -->
+<h2 id="architecture">2. High-Level Architecture</h2>
+
+<p>SuperMAIC is a <strong>hybrid MPA/SPA</strong> built on Next.js App Router. The architecture follows a <strong>Stage → Scene → Renderer</strong> hierarchy with a unified Action System bridging AI agents and the presentation layer.</p>
+
+<pre class="ascii-art">
+┌─────────────────────────────────────────────────────────────────────────┐
+│                              USER BROWSER                                │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐ │
+│  │  Home Page  │  │ Generation  │  │  Classroom  │  │   Settings UI   │ │
+│  │   ( / )     │  │   Preview   │  │  (/classroom│  │   (dialogs)     │ │
+│  └──────┬──────┘  │   (/gen...) │  │   /[id])    │  └─────────────────┘ │
+│         │         └──────┬──────┘  └──────┬──────┘                      │
+│         │                │                │                             │
+│  ┌──────┴────────────────┴────────────────┴──────┐                      │
+│  │         Next.js App Router (Client + SSR)      │                      │
+│  │  ┌─────────────────────────────────────────┐   │                      │
+│  │  │   Zustand Stores (Stage, Canvas, etc.)  │   │                      │
+│  │  │   ├─ useStageStore  (scenes, data)      │   │                      │
+│  │  │   ├─ useCanvasStore (UI state)          │   │                      │
+│  │  │   ├─ useSettingsStore (providers, prefs)│   │                      │
+│  │  │   ├─ useMediaGenerationStore            │   │                      │
+│  │  │   └─ useAgentRegistry                   │   │                      │
+│  │  └─────────────────────────────────────────┘   │                      │
+│  │  ┌─────────────────────────────────────────┐   │                      │
+│  │  │   PlaybackEngine  +  ActionEngine       │   │                      │
+│  │  │   (state machine + action execution)    │   │                      │
+│  │  └─────────────────────────────────────────┘   │                      │
+│  └────────────────────────────────────────────────┘                      │
+│                           │                                            │
+│                           ▼ API calls                                  │
+│  ┌────────────────────────────────────────────────────────────────────┐ │
+│  │                     Next.js API Routes (Node)                      │ │
+│  │  /api/generate/*  /api/chat  /api/pbl/*  /api/parse-pdf  ...       │ │
+│  └────────────────────────────────────────────────────────────────────┘ │
+│                           │                                            │
+│         ┌─────────────────┼─────────────────┐                          │
+│         ▼                 ▼                 ▼                          │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐                     │
+│  │  LLM APIs   │  │  Media APIs │  │  Search/ASR │                     │
+│  │(OpenAI etc.)│  │(Image/Video)│  │(Tavily etc)│                     │
+│  └─────────────┘  └─────────────┘  └─────────────┘                     │
+└─────────────────────────────────────────────────────────────────────────┘
+</pre>
+
+<h3 id="app-router">2.1 Next.js App Router Structure</h3>
+<table>
+  <tr><th>Route</th><th>Purpose</th></tr>
+  <tr><td><code>/</code></td><td>Landing page — course input, PDF upload, recent classrooms</td></tr>
+  <tr><td><code>/generation-preview</code></td><td>Streaming outline editor + generation progress</td></tr>
+  <tr><td><code>/classroom/[id]</code></td><td>Main classroom playback / live interaction page</td></tr>
+  <tr><td><code>/api/*</code></td><td>~30 API endpoints (see Backend section)</td></tr>
+</table>
+
+<h3 id="middleware">2.2 Middleware & Access Control</h3>
+<p>File: <code>middleware.ts</code></p>
+<ul>
+  <li><strong>ACCESS_CODE</strong> gate: If <code>ACCESS_CODE</code> env var is set, all routes require a valid HMAC-SHA256 signed cookie (<code>openmaic_access</code>).</li>
+  <li>Edge-compatible Web Crypto API for HMAC verification.</li>
+  <li>API routes without cookie → <code>401</code>; page routes → allowed through so frontend can show modal.</li>
+  <li>Matcher excludes <code>_next/static</code>, <code>_next/image</code>, <code>favicon.ico</code>, <code>logos/</code>.</li>
+</ul>
+
+<p>File: <code>next.config.ts</code></p>
+<ul>
+  <li><code>output: 'standalone'</code> for Docker/local deployment (omitted on Vercel).</li>
+  <li><code>transpilePackages: ['mathml2omml', 'pptxgenjs']</code></li>
+  <li><code>experimental.proxyClientMaxBodySize: '200mb'</code> for large uploads.</li>
+  <li>CSP <code>frame-ancestors</code> and <code>X-Frame-Options</code> for iframe embedding security.</li>
+</ul>
+
+<h3 id="state-mgmt">2.3 State Management (Zustand)</h3>
+<table>
+  <tr><th>Store</th><th>File</th><th>Purpose</th><th>Persist?</th></tr>
+  <tr><td><code>useStageStore</code></td><td><code>lib/store/stage.ts</code></td><td>Scenes, outlines, generation state, currentSceneId</td><td>IndexedDB (500ms debounce)</td></tr>
+  <tr><td><code>useCanvasStore</code></td><td><code>lib/store/canvas.ts</code></td><td>Selection, viewport, spotlight, laser, drag</td><td>No</td></tr>
+  <tr><td><code>useSettingsStore</code></td><td><code>lib/store/settings.ts</code></td><td>LLM/TTS/ASR/media providers, playback speed, layout</td><td>localStorage</td></tr>
+  <tr><td><code>useMediaGenerationStore</code></td><td><code>lib/store/media-generation.ts</code></td><td>Async media tasks (pending → generating → done)</td><td>IndexedDB (blobs)</td></tr>
+  <tr><td><code>useAgentRegistry</code></td><td><code>lib/orchestration/registry/store.ts</code></td><td>Agent definitions, voice configs</td><td>localStorage</td></tr>
+  <tr><td><code>useWidgetIframeStore</code></td><td><code>lib/store/widget-iframe.ts</code></td><td>iframe postMessage registry</td><td>No</td></tr>
+  <tr><td><code>useWhiteboardHistoryStore</code></td><td><code>lib/store/whiteboard-history.ts</code></td><td>Whiteboard undo snapshots</td><td>No</td></tr>
+</table>
+
+
+<!-- ==================== 3. FRONTEND ==================== -->
+<h2 id="frontend">3. Frontend Architecture</h2>
+
+<h3 id="components">3.1 Component Hierarchy</h3>
+<pre class="ascii-art">
+Stage (components/stage.tsx)
+├── Header (components/header.tsx)
+├── SceneSidebar (components/stage/scene-sidebar.tsx)
+│   └── ThumbnailSlide / ThumbnailInteractive
+├── CanvasArea (components/canvas/canvas-area.tsx)
+│   ├── SceneRenderer (components/stage/scene-renderer.tsx)
+│   │   ├── SlideEditor/Canvas  (slide scenes)
+│   │   ├── QuizView            (quiz scenes)
+│   │   ├── InteractiveRenderer (iframe scenes)
+│   │   └── PBLRenderer         (project scenes)
+│   ├── Whiteboard (components/whiteboard/index.tsx)
+│   └── CanvasToolbar (components/canvas/canvas-toolbar.tsx)
+├── Roundtable (components/roundtable/index.tsx)   [playback overlay]
+└── ChatArea (components/chat/chat-area.tsx)
+    ├── Lecture Notes tab
+    └── Chat / SessionList tab
+</pre>
+
+<p>Key architectural wrapper: <strong>SceneProvider</strong> (<code>lib/contexts/scene-context.tsx</code>) bridges <code>stageStore</code> scenes to renderer components with Immer-powered updates and granular subscriptions via <code>useSyncExternalStore</code>.</p>
+
+<h3 id="scene-renderers">3.2 Scene Renderers</h3>
+<p><code>SceneRenderer</code> is a thin dispatcher mapping <code>scene.type</code> to the appropriate renderer:</p>
+<table>
+  <tr><th>Scene Type</th><th>Renderer</th><th>Key Files</th></tr>
+  <tr><td><code>slide</code></td><td><code>SlideEditor</code> (autonomous) / <code>ScreenCanvas</code> (playback)</td><td><code>components/slide-renderer/Editor/index.tsx</code>, <code>ScreenCanvas.tsx</code></td></tr>
+  <tr><td><code>quiz</code></td><td><code>QuizView</code></td><td><code>components/scene-renderers/quiz-view.tsx</code></td></tr>
+  <tr><td><code>interactive</code></td><td><code>InteractiveRenderer</code> (sandboxed iframe)</td><td><code>components/scene-renderers/interactive-renderer.tsx</code></td></tr>
+  <tr><td><code>pbl</code></td><td><code>PBLRenderer</code> (kanban + chat workspace)</td><td><code>components/scene-renderers/pbl-renderer.tsx</code></td></tr>
+</table>
+
+<h3 id="slide-renderer">3.3 Slide Renderer (PPTist Fork)</h3>
+<p>The slide system is built on a fork of <strong>PPTist</strong>. It operates in two modes:</p>
+<ul>
+  <li><strong>Autonomous Mode (Editor):</strong> Full WYSIWYG canvas with element selection, drag, resize, rotate, ProseMirror rich-text editor, context menus, alignment lines, grid, ruler.</li>
+  <li><strong>Playback Mode (Screen):</strong> Read-only slide viewer with <code>ScreenElement</code>, <code>HighlightOverlay</code>, <code>SpotlightOverlay</code>, <code>LaserOverlay</code>, and zoom-to-element animations.</li>
+</ul>
+
+<p><strong>Element Renderers</strong> (<code>components/slide-renderer/components/element/</code>):</p>
+<table>
+  <tr><th>Element</th><th>Renderer</th><th>Notes</th></tr>
+  <tr><td>text</td><td><code>TextElement</code></td><td>ProseMirror-based rich text</td></tr>
+  <tr><td>image</td><td><code>ImageElement</code></td><td>Clip masks, filters, radius</td></tr>
+  <tr><td>shape</td><td><code>ShapeElement</code></td><td>SVG paths, gradients, patterns</td></tr>
+  <tr><td>line</td><td><code>LineElement</code></td><td>SVG lines with markers</td></tr>
+  <tr><td>chart</td><td><code>ChartElement</code></td><td>ECharts wrapper</td></tr>
+  <tr><td>table</td><td><code>TableElement</code></td><td>Editable table with themes</td></tr>
+  <tr><td>latex</td><td><code>LatexElement</code></td><td>KaTeX math rendering</td></tr>
+  <tr><td>video</td><td><code>VideoElement</code></td><td>HTML5 video, mediaRef resolution</td></tr>
+  <tr><td>audio</td><td><code>AudioElement</code></td><td>HTML5 audio player</td></tr>
+  <tr><td>code</td><td><code>CodeElement</code></td><td>Syntax-highlighted (Shiki), line-level IDs</td></tr>
+</table>
+
+<h3 id="chat-roundtable">3.4 Chat & Roundtable</h3>
+<ul>
+  <li><strong>ChatArea</strong> — Main container with Lecture Notes (read-only, derived from <code>scene.actions</code>) and live Chat tabs. Uses <code>use-chat-sessions.ts</code> for SSE streaming, session lifecycle, and <code>StreamBuffer</code> pacing. Exposes imperative <code>ChatAreaRef</code> API.</li>
+  <li><strong>Roundtable</strong> — Playback-mode overlay showing teacher/student avatars with speech bubbles, voice waveform animation during TTS, text/voice input panels (ASR via <code>useAudioRecorder</code>), and proactive discussion cards anchored to speaking agents.</li>
+  <li><strong>PlaybackView</strong> — Central derivation in <code>lib/playback/derived-state.ts</code> collapses ~15 raw state variables into a single view consumed by Roundtable to drive speech bubbles and avatar states.</li>
+</ul>
+
+<h3>3.5 Agent System UI</h3>
+<ul>
+  <li><code>AgentBar</code> — Collapsible agent selector + voice config. Supports preset (manual) and auto (AI-generated) modes.</li>
+  <li><code>AgentConfigPanel</code> — Full CRUD for agent management.</li>
+  <li><code>AgentAvatar</code> / <code>AgentRevealModal</code> — Visual identity components.</li>
+</ul>
+
+<h3>3.6 Settings & Generation UI</h3>
+<ul>
+  <li><strong>Settings</strong> — Comprehensive multi-section dialog: LLM providers (API keys, base URLs, custom models), image/video/TTS/ASR/PDF/web-search providers, general (playback speed, auto-play, language, max turns).</li>
+  <li><strong>Generation UI</strong> — <code>generation-toolbar.tsx</code> (model selector, PDF upload, web search toggle), <code>outlines-editor.tsx</code> (streaming outline editing), <code>generating-progress.tsx</code> (progress indicators).</li>
+</ul>
+
+<h3>3.7 UI Primitives</h3>
+<p>Full <strong>shadcn/ui</strong> component library with custom variants: Dialog, AlertDialog, Popover, Tooltip, Button, Input, Textarea, Select, Slider, Switch, Checkbox, Tabs, ScrollArea, Command palette, Combobox, ContextMenu, Carousel, AvatarDisplay, etc. All themed with Tailwind CSS and support dark mode.</p>
+
+<!-- ==================== 4. BACKEND ==================== -->
+<h2 id="backend">4. Backend Architecture</h2>
+
+<h3 id="api-routes">4.1 API Routes (~30 endpoints)</h3>
+<table>
+  <tr><th>Category</th><th>Endpoint</th><th>Method</th><th>Purpose</th></tr>
+  <tr><td rowspan="2">Access Control</td><td><code>/api/access-code/status</code></td><td>GET</td><td>Check if access code is enabled</td></tr>
+  <tr><td><code>/api/access-code/verify</code></td><td>POST</td><td>Verify code, set HMAC-signed cookie</td></tr>
+  <tr><td rowspan="5">Provider Verification</td><td><code>/api/verify-model</code></td><td>POST</td><td>Test LLM connectivity</td></tr>
+  <tr><td><code>/api/verify-image-provider</code></td><td>POST</td><td>Test image provider credentials</td></tr>
+  <tr><td><code>/api/verify-video-provider</code></td><td>POST</td><td>Test video provider credentials</td></tr>
+  <tr><td><code>/api/verify-pdf-provider</code></td><td>POST</td><td>Test PDF provider (MinerU)</td></tr>
+  <tr><td><code>/api/azure-voices</code></td><td>POST</td><td>Fetch Azure Speech voice list</td></tr>
+  <tr><td rowspan="2">Config</td><td><code>/api/server-providers</code></td><td>GET</td><td>Return all configured providers</td></tr>
+  <tr><td><code>/api/health</code></td><td>GET</td><td>Status, version, capability flags</td></tr>
+  <tr><td>PDF</td><td><code>/api/parse-pdf</code></td><td>POST</td><td>Multipart upload → parsed text + metadata</td></tr>
+  <tr><td rowspan="4">Media Gen</td><td><code>/api/generate/image</code></td><td>POST</td><td>Image generation (60s max)</td></tr>
+  <tr><td><code>/api/generate/video</code></td><td>POST</td><td>Video generation (300s max)</td></tr>
+  <tr><td><code>/api/generate/tts</code></td><td>POST</td><td>TTS → base64 audio (30s max)</td></tr>
+  <tr><td><code>/api/proxy-media</code></td><td>POST</td><td>CORS-bypass proxy for remote media</td></tr>
+  <tr><td rowspan="6">Generation Pipeline</td><td><code>/api/generate-classroom</code></td><td>POST</td><td>Kick off async job, return 202 + poll URL</td></tr>
+  <tr><td><code>/api/generate-classroom/[jobId]</code></td><td>GET</td><td>Poll job status/progress/result</td></tr>
+  <tr><td><code>/api/generate/scene-outlines-stream</code></td><td>POST</td><td>SSE stream of outlines with incremental JSON parser + retry</td></tr>
+  <tr><td><code>/api/generate/scene-content</code></td><td>POST</td><td>Step 1: generate slide/quiz/interactive/PBL content</td></tr>
+  <tr><td><code>/api/generate/scene-actions</code></td><td>POST</td><td>Step 2: generate actions & assemble complete Scene</td></tr>
+  <tr><td><code>/api/generate/agent-profiles</code></td><td>POST</td><td>Generate teacher/assistant/student agents with avatars/voices</td></tr>
+  <tr><td rowspan="2">Storage</td><td><code>/api/classroom</code></td><td>POST / GET</td><td>Persist / retrieve classroom by id</td></tr>
+  <tr><td><code>/api/classroom-media/[classroomId]/[...path]</code></td><td>GET</td><td>Stream media/audio with path-traversal protection</td></tr>
+  <tr><td rowspan="2">Runtime</td><td><code>/api/chat</code></td><td>POST</td><td>Stateless chat → SSE stream of generation events (15s heartbeat)</td></tr>
+  <tr><td><code>/api/pbl/chat</code></td><td>POST</td><td>PBL @mention routing (question/judge agents)</td></tr>
+  <tr><td>Quiz</td><td><code>/api/quiz-grade</code></td><td>POST</td><td>LLM-based short-answer grading (score + comment)</td></tr>
+  <tr><td>Utilities</td><td><code>/api/web-search</code></td><td>POST</td><td>Tavily/Bocha search with optional LLM query rewrite</td></tr>
+  <tr><td>ASR</td><td><code>/api/transcription</code></td><td>POST</td><td>ASR transcription (multipart audio)</td></tr>
+</table>
+
+<h3 id="server-utils">4.2 Server Utilities</h3>
+<ul>
+  <li><strong>Unified Response Format</strong> (<code>lib/server/api-response.ts</code>): All endpoints return <code>{ success: true, ...data }</code> or <code>{ success: false, errorCode, error, details? }</code>.</li>
+  <li><strong>Model Resolution</strong> (<code>lib/server/resolve-model.ts</code>): Reads <code>x-model</code>, <code>x-api-key</code>, <code>x-base-url</code>, <code>x-provider-type</code> headers; falls back to server-side env/config. Default: <code>gpt-5.4-mini</code>.</li>
+  <li><strong>SSRF Protection</strong>: <code>validateUrlForSSRF()</code> guards all client-supplied base URLs in production. Redirects disabled (<code>redirect: 'manual'</code>).</li>
+  <li><strong>Security</strong>: Path-traversal protection on media serving; API keys resolved server-side with client override.</li>
+  <li><strong>Streaming</strong>: Chat and outline endpoints use SSE with 15-second heartbeat comments to prevent proxy timeouts.</li>
+</ul>
+
+<!-- ==================== 5. CORE LOGIC ==================== -->
+<h2 id="core-logic">5. Core Business Logic (<code>lib/</code>)</h2>
+
+<h3 id="generation">5.1 Generation Pipeline — Two-Stage</h3>
+<p>Location: <code>lib/generation/</code></p>
+
+<pre class="ascii-art">
+User Requirements + PDF + Web Search
+        │
+        ▼
+┌─────────────────────┐
+│ Stage 1: Outlines   │  outline-generator.ts
+│ Requirements →      │  • Vision mode: first N PDF images as vision inputs
+│ SceneOutline[]      │  • applyOutlineFallbacks(): downgrade interactive/pbl
+└──────────┬──────────┘             if configs missing
+           │
+           ▼
+┌─────────────────────┐
+│ Agent Profiles      │  /api/generate/agent-profiles
+│ Generate agents     │  • Teacher, assistant, student personas
+│ with avatars/voices │  • Colors, priorities, allowedActions
+└──────────┬──────────┘
+           │
+           ▼
+┌─────────────────────┐
+│ Stage 2: Scenes     │  scene-generator.ts, scene-builder.ts
+│ Parallel generation │  • All scenes generated concurrently via Promise.all
+│ per outline:        │  • Two-step per scene:
+│ 1. scene-content    │    1. generateSceneContent() → elements/questions/html
+│ 2. scene-actions    │    2. generateSceneActions() → Action[]
+└──────────┬──────────┘
+           │
+           ▼
+┌─────────────────────┐
+│ Media Generation    │  media-orchestrator.ts (browser)
+│ image/video/tts     │  • Serial processing (API concurrency limits)
+└──────────┬──────────┘
+           │
+           ▼
+    Persist Classroom → IndexedDB + /api/classroom
+</pre>
+
+<p>Key supporting modules:</p>
+<ul>
+  <li><code>json-repair.ts</code> — Robust JSON parsing with <code>jsonrepair</code> + <code>partial-json</code> fallback.</li>
+  <li><code>action-parser.ts</code> — Parses structured action output from LLM responses.</li>
+  <li><code>interactive-post-processor.ts</code> — Post-processes interactive HTML (widget embedding).</li>
+  <li><code>prompt-formatters.ts</code> — Builds course context, formats agents, images, language directives.</li>
+  <li><code>pipeline-runner.ts</code>, <code>generation-pipeline.ts</code> — Orchestrate Stage 1 → Stage 2 with progress callbacks.</li>
+  <li><code>uniquifyMediaElementIds()</code> — Replaces sequential LLM IDs with nanoid to prevent cross-classroom contamination.</li>
+</ul>
+
+<h3 id="orchestration">5.2 Multi-Agent Orchestration — LangGraph</h3>
+<p>Location: <code>lib/orchestration/</code></p>
+
+<p>This is the <strong>brain of the live classroom</strong>. It handles real-time multi-agent discussions, lecture streaming, and structured output parsing.</p>
+
+<h4>Core Design Principle: Stateless Backend</h4>
+<p>The backend holds <strong>zero state</strong>. Every request carries the full conversation history, stage data, and director state. This enables simple scaling and retry semantics.</p>
+
+<h4>Graph Topology</h4>
+<pre class="ascii-art">
+   START → director ──(end)──→ END
+              │
+              └─(next)→ agent_generate ──→ director (loop)
+</pre>
+
+<h4>Director Node</h4>
+<ul>
+  <li><strong>Single agent:</strong> Pure code logic (no LLM). Turn 0 dispatches the agent; turn 1+ cues the user.</li>
+  <li><strong>Multi-agent:</strong> LLM-based decision using a director prompt that sees conversation summary, agent personas, turn count, discussion context, whiteboard ledger, and user profile.</li>
+  <li>Fast-paths: Turn limit check, trigger agent on turn 0.</li>
+</ul>
+
+<h4>Agent Generate Node</h4>
+<ul>
+  <li>Streams one agent's response.</li>
+  <li>Filters actions by <code>effectiveActions</code> (scene-type aware).</li>
+  <li>Records whiteboard actions to a ledger.</li>
+  <li>Uses <code>parseStructuredChunk()</code> with <code>partial-json</code> to incrementally emit actions and text deltas for real-time UI updates.</li>
+</ul>
+
+<h4>Adapter Layer</h4>
+<p><code>AISdkLangGraphAdapter</code> (<code>lib/orchestration/ai-sdk-adapter.ts</code>) extends LangChain's <code>BaseChatModel</code> to bridge with Vercel AI SDK. <code>streamGenerate()</code> wraps <code>streamLLM()</code> and yields text deltas.</p>
+
+<h4>Prompt System</h4>
+<ul>
+  <li><code>buildStructuredPrompt()</code> — Assembles agent system prompt from templates with role guidelines, action descriptions, state context, virtual whiteboard context, peer context, student profile, and discussion context.</li>
+  <li>Role-aware length constraints: Teacher ~100 chars, Assistant ~80 chars, Student ~50 chars.</li>
+  <li>Whiteboard guidelines loaded from per-role markdown templates.</li>
+</ul>
+
+<h3 id="playback">5.3 Playback Engine</h3>
+<p>Location: <code>lib/playback/engine.ts</code></p>
+
+<p>A <strong>deterministic state machine</strong> that consumes <code>Scene.actions[]</code> sequentially.</p>
+
+<h4>States</h4>
+<pre class="ascii-art">
+                  start()                  pause()
+   idle ──────────────────→ playing ──────────────→ paused
+     ▲                         ▲                       │
+     │                         │  resume()             │
+     │                         └───────────────────────┘
+     │
+     │  handleEndDiscussion()
+     │                         confirmDiscussion()
+     │                         / handleUserInterrupt()
+     │                              │
+     │                              ▼         pause()
+     └──────────────────────── live ──────────────→ paused
+                                 ▲                    │
+                                 │ resume / user msg  │
+                                 └────────────────────┘
+</pre>
+
+<h4>Action Processing</h4>
+<table>
+  <tr><th>Action</th><th>Behavior</th></tr>
+  <tr><td><code>speech</code></td><td>Play pre-generated TTS audio, or browser TTS fallback, or schedule reading-time timer (CJK-aware: ~150ms/char vs ~240ms/word).</td></tr>
+  <tr><td><code>spotlight</code> / <code>laser</code></td><td>Fire-and-forget via ActionEngine; queueMicrotask to continue.</td></tr>
+  <tr><td><code>discussion</code></td><td>Show proactive discussion card after 3s delay; pause lecture until user joins or skips.</td></tr>
+  <tr><td><code>play_video</code></td><td>Resolve media placeholder, wait for generation, play, block until end (5-min safety timeout).</td></tr>
+  <tr><td>Whiteboard actions (<code>wb_*</code>)</td><td>Synchronous, with animation delays (800ms fade-in, typing animation for code).</td></tr>
+  <tr><td>Widget actions</td><td>Send typed postMessages to iframe.</td></tr>
+</table>
+
+<h4>Derived State</h4>
+<p><code>computePlaybackView()</code> (<code>lib/playback/derived-state.ts</code>) collapses ~15 raw state variables into a single <code>PlaybackView</code> with phase, sourceText, bubbleRole, activeRole, buttonState, isInLiveFlow, isTopicActive.</p>
+
+<h3 id="action-engine">5.4 Action Engine</h3>
+<p>Location: <code>lib/action/engine.ts</code></p>
+
+<p>The <strong>single unified execution layer</strong> for all agent actions. Replaces an earlier 28-tool Vercel AI SDK approach.</p>
+
+<ul>
+  <li><strong>Dependencies:</strong> <code>StageStore</code> (for data), <code>AudioPlayer</code> (for speech), <code>WidgetMessageCallback</code> (for iframe postMessage).</li>
+  <li><strong>Fire-and-forget:</strong> <code>spotlight</code>, <code>laser</code> dispatch immediately and schedule auto-clear timer (~5s).</li>
+  <li><strong>Synchronous:</strong> Return Promises that resolve on completion.</li>
+  <li><strong>Whiteboard:</strong> Auto-opens whiteboard if closed. Translates action params into <code>PPTElement</code> objects and injects via <code>stageAPI.whiteboard.addElement()</code>.</li>
+  <li><strong>Code editing:</strong> <code>wb_edit_code</code> supports line-level <code>insert_after</code>, <code>insert_before</code>, <code>delete_lines</code>, <code>replace_lines</code> with stable line IDs.</li>
+</ul>
+
+<h3 id="ai-layer">5.5 AI Layer</h3>
+<p>Location: <code>lib/ai/</code></p>
+
+<h4>Unified LLM Gateway</h4>
+<p><code>callLLM</code> / <code>streamLLM</code> (<code>lib/ai/llm.ts</code>) wraps <code>generateText</code> and <code>streamText</code> from Vercel AI SDK.</p>
+
+<h4>Thinking / Reasoning Adapter</h4>
+<p>Maps a unified <code>ThinkingConfig</code> to provider-specific <code>providerOptions</code>:</p>
+<ul>
+  <li><strong>OpenAI:</strong> <code>reasoningEffort</code></li>
+  <li><strong>Anthropic:</strong> <code>thinking</code> (enabled/disabled/adaptive + budgetTokens + effort)</li>
+  <li><strong>Google:</strong> <code>thinkingConfig</code> (level or budget)</li>
+</ul>
+<p>Uses <code>thinkingContext</code> (AsyncLocalStorage) to pass thinking config to custom fetch wrappers for OpenAI-compatible providers.</p>
+
+<h4>Provider Registry</h4>
+<p><code>PROVIDERS</code> (<code>lib/ai/providers.ts</code>) defines all supported LLM providers with models, context windows, capabilities (streaming, tools, vision, thinking), and metadata:</p>
+<p>OpenAI, Anthropic, Google, DeepSeek, Qwen, Kimi, GLM, SiliconFlow, Doubao, Tencent, Xiaomi, MiniMax, Grok, OpenRouter, Ollama, Lemonade, and any OpenAI-compatible API.</p>
+
+<h3 id="audio">5.6 Audio (TTS & ASR)</h3>
+<p>Location: <code>lib/audio/</code></p>
+
+<h4>TTS Providers</h4>
+<table>
+  <tr><th>Provider</th><th>Type</th><th>Notes</th></tr>
+  <tr><td>OpenAI TTS</td><td>cloud</td><td><code>tts-1</code>, <code>tts-1-hd</code></td></tr>
+  <tr><td>Azure Speech</td><td>cloud</td><td>SSML support, voice list API</td></tr>
+  <tr><td>GLM TTS</td><td>cloud</td><td>Zhipu</td></tr>
+  <tr><td>Qwen TTS</td><td>cloud</td><td>Alibaba</td></tr>
+  <tr><td>MiniMax TTS</td><td>cloud</td><td>speech-2.8 / 2.6 / 02 / 01 series</td></tr>
+  <tr><td>VoxCPM2</td><td>self-hosted</td><td>Voice cloning; vLLM-Omni, Python API, Nano-vLLM backends</td></tr>
+  <tr><td>ElevenLabs</td><td>cloud</td><td>High-quality voices</td></tr>
+  <tr><td>Lemonade</td><td>local</td><td>OpenAI-compatible local server</td></tr>
+  <tr><td>Browser Native</td><td>client</td><td>Web Speech API</td></tr>
+</table>
+
+<h4>ASR Providers</h4>
+<table>
+  <tr><th>Provider</th><th>Notes</th></tr>
+  <tr><td>OpenAI Whisper</td><td><code>experimental_transcribe</code></td></tr>
+  <tr><td>Qwen ASR</td><td>Alibaba</td></tr>
+  <tr><td>Lemonade ASR</td><td>Local, WAV input only</td></tr>
+  <tr><td>Browser Native</td><td>Web Speech API</td></tr>
+</table>
+
+<h3 id="media">5.7 Media Generation</h3>
+<p>Location: <code>lib/media/</code></p>
+
+<p><strong>Frontend orchestrator</strong> that runs entirely in the browser:</p>
+<ol>
+  <li>Collects <code>mediaGenerations</code> from all scene outlines.</li>
+  <li>Filters by enabled toggles and existing completed/failed tasks.</li>
+  <li>Enqueues tasks into <code>useMediaGenerationStore</code>.</li>
+  <li>Processes <strong>serially</strong> (image/video APIs have limited concurrency).</li>
+  <li>Calls backend API routes with provider credentials in headers.</li>
+  <li>Fetches result blobs, stores in IndexedDB, creates object URLs.</li>
+</ol>
+
+<h4>Image Providers</h4>
+<p>Seedream, OpenAI Image, Qwen Image, Nano Banana (Gemini), MiniMax Image, Grok Image, Lemonade.</p>
+
+<h4>Video Providers</h4>
+<p>Seedance, Kling, Veo, Sora, MiniMax Video, Grok Video, HappyHorse.</p>
+
+<h3 id="export">5.8 Export System</h3>
+<p>Location: <code>lib/export/</code></p>
+
+<table>
+  <tr><th>Format</th><th>Implementation</th><th>Notes</th></tr>
+  <tr><td><strong>PowerPoint (.pptx)</strong></td><td><code>use-export-pptx.ts</code></td><td>Custom HTML parser for rich text, SVG path parser for shapes, LaTeX→OMML for formulas. Uses in-tree <code>pptxgenjs</code> fork.</td></tr>
+  <tr><td><strong>Interactive HTML</strong></td><td>Self-contained pages</td><td>Interactive simulations exported as standalone HTML.</td></tr>
+  <tr><td><strong>Classroom ZIP</strong></td><td><code>use-export-classroom.ts</code></td><td><code>classroom.json</code> + media files + discussion triggers.</td></tr>
+</table>
+
+
+<!-- ==================== 6. DATA MODELS ==================== -->
+<h2 id="data-models">6. Data Models (Type Reference)</h2>
+
+<h3 id="types-stage">6.1 Stage & Scene</h3>
+<pre><code>interface Stage {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: number;
+  updatedAt: number;
+  languageDirective?: string;    // LLM-inferred teaching language
+  style?: string;                // Visual style
+  whiteboard?: Whiteboard[];
+  videoManifest?: VideoManifest; // Generated video requests keyed by mediaRef
+  agentIds?: string[];           // Agents selected at creation
+  generatedAgentConfigs?: [...]; // Server-generated agent configs
+  interactiveMode?: boolean;     // Was Interactive Mode enabled
+}
+
+type SceneType = 'slide' | 'quiz' | 'interactive' | 'pbl';
+type StageMode = 'autonomous' | 'playback';
+
+interface Scene {
+  id: string;
+  stageId: string;
+  type: SceneType;
+  title: string;
+  order: number;
+  content: SceneContent;         // SlideContent | QuizContent | InteractiveContent | PBLContent
+  actions?: Action[];            // Playback script
+  whiteboards?: Slide[];         // Deep-explanation whiteboards
+  multiAgent?: {
+    enabled: boolean;
+    agentIds: string[];
+    directorPrompt?: string;
+  };
+}
+</code></pre>
+
+<h4>SceneContent Variants</h4>
+<table>
+  <tr><th>Type</th><th>Content Shape</th></tr>
+  <tr><td><code>SlideContent</code></td><td><code>{ type: 'slide'; canvas: Slide }</code></td></tr>
+  <tr><td><code>QuizContent</code></td><td><code>{ type: 'quiz'; questions: QuizQuestion[] }</code></td></tr>
+  <tr><td><code>InteractiveContent</code></td><td><code>{ type: 'interactive'; url: string; html?: string; widgetType?: WidgetType; widgetConfig?: WidgetConfig; teacherActions?: TeacherAction[] }</code></td></tr>
+  <tr><td><code>PBLContent</code></td><td><code>{ type: 'pbl'; projectConfig: PBLProjectConfig }</code></td></tr>
+</table>
+
+<h3 id="types-action">6.2 Action System</h3>
+<p>Actions are the <strong>sole interface</strong> between AI agents and the presentation layer. Both pre-recorded lectures and live discussions consume the same action types.</p>
+
+<pre><code>type Action =
+  | SpotlightAction      // Focus on element, dim rest
+  | LaserAction          // Laser pointer effect
+  | SpeechAction         // Narration (wait for TTS)
+  | WbOpenAction         // Open whiteboard overlay
+  | WbDrawTextAction     // Draw text on whiteboard
+  | WbDrawShapeAction    // Draw shape (rect, circle, triangle)
+  | WbDrawChartAction    // Draw chart (bar, line, pie, etc.)
+  | WbDrawLatexAction    // Draw formula
+  | WbDrawTableAction    // Draw table
+  | WbDrawLineAction     // Draw line/arrow
+  | WbDrawCodeAction     // Draw code block
+  | WbEditCodeAction     // Line-level code edits
+  | WbClearAction        // Clear whiteboard
+  | WbDeleteAction       // Delete element by ID
+  | WbCloseAction        // Close whiteboard
+  | PlayVideoAction      // Start video playback
+  | DiscussionAction     // Trigger roundtable discussion
+  | WidgetHighlightAction
+  | WidgetSetStateAction
+  | WidgetAnnotationAction
+  | WidgetRevealAction;
+</code></pre>
+
+<p><strong>Execution Semantics:</strong></p>
+<ul>
+  <li><strong>Fire-and-forget:</strong> <code>spotlight</code>, <code>laser</code> — non-blocking, auto-clear after ~5s.</li>
+  <li><strong>Synchronous:</strong> All others — must complete before next action runs.</li>
+  <li><strong>Slide-only:</strong> <code>spotlight</code>, <code>laser</code> — filtered out for non-slide scenes.</li>
+</ul>
+
+<h3 id="types-slide">6.3 Slide & PPTElement Model</h3>
+<pre><code>interface Slide {
+  id: string;
+  viewportSize: number;
+  viewportRatio: number;
+  theme: SlideTheme;            // backgroundColor, themeColors[], fontColor, fontName
+  elements: PPTElement[];
+  background?: SlideBackground; // solid | image | gradient
+  animations?: PPTAnimation[];
+  turningMode?: TurningMode;    // transition effect
+  sectionTag?: SectionTag;
+  type?: SlideType;             // cover | contents | transition | content | end
+}
+
+type PPTElement =
+  | PPTTextElement      // HTML rich text (ProseMirror)
+  | PPTImageElement     // src, filters, clip, radius
+  | PPTShapeElement     // SVG path, fill, gradient, text
+  | PPTLineElement      // start/end, style, markers
+  | PPTChartElement     // ECharts data
+  | PPTTableElement     // Cell[][] with themes
+  | PPTLatexElement     // KaTeX / SVG fallback
+  | PPTVideoElement     // src or mediaRef placeholder
+  | PPTAudioElement     // src, loop, autoplay
+  | PPTCodeElement;     // lines with stable IDs, language, fileName
+</code></pre>
+
+<h3 id="types-widget">6.4 Widget Config (Ultra Interaction Mode)</h3>
+<pre><code>type WidgetType = 'simulation' | 'diagram' | 'code' | 'game' | 'visualization3d';
+
+type WidgetConfig =
+  | SimulationConfig      // variables, presets, teacherActions
+  | DiagramConfig         // nodes, edges, revealOrder
+  | CodeConfig            // language, starterCode, testCases, hints, solution
+  | GameConfig            // questions, scoring, achievements
+  | Visualization3DConfig; // objects, interactions, camera, lighting, presets
+
+interface TeacherAction {
+  id: string;
+  type: 'speech' | 'highlight' | 'annotation' | 'reveal' | 'setState';
+  target?: string;
+  content?: string;
+  state?: Record&lt;string, unknown&gt;;
+  label?: string;
+}
+</code></pre>
+
+<!-- ==================== 7. DATA FLOW ==================== -->
+<h2 id="data-flow">7. Data Flow Diagrams</h2>
+
+<h3>7.1 Full Classroom Generation & Playback Flow</h3>
+<pre class="ascii-art">
+┌─────────────┐     ┌─────────────┐     ┌─────────────────────┐
+│   User      │────→│  Home Page  │────→│  /api/parse-pdf     │
+│  Input      │     │   ( / )     │     │  (if PDF uploaded)  │
+└─────────────┘     └──────┬──────┘     └─────────────────────┘
+                           │
+                           ▼
+                    ┌─────────────┐
+                    │ Generation  │
+                    │  Session    │
+                    │  (Zustand)  │
+                    └──────┬──────┘
+                           │
+           ┌───────────────┼───────────────┐
+           ▼               ▼               ▼
+    ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+    │ /api/generate│ │ /api/generate│ │ /api/generate│
+    │ /scene-outlines│ │ /agent-profiles│ │ /scene-content │
+    │ -stream (SSE)│ │              │ │ /scene-actions │
+    └──────┬──────┘ └──────┬──────┘ └──────┬──────┘
+           │               │               │
+           └───────────────┼───────────────┘
+                           ▼
+                    ┌─────────────┐
+                    │  useStageStore│
+                    │  (scenes[])   │
+                    │  persisted to │
+                    │   IndexedDB   │
+                    └──────┬──────┘
+                           │
+           ┌───────────────┼───────────────┐
+           ▼               ▼               ▼
+    ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+    │  Media Gen  │ │  Playback   │ │   Live Chat │
+    │ (browser)   │ │  Engine     │ │  (/api/chat)│
+    │ image/video │ │  (lecture)  │ │  (SSE)      │
+    │ /tts        │ │             │ │             │
+    └─────────────┘ └─────────────┘ └─────────────┘
+</pre>
+
+<h3>7.2 Live Discussion Flow</h3>
+<pre class="ascii-art">
+User sends message / clicks "Join Discussion"
+        │
+        ▼
+┌─────────────────────┐
+│ PlaybackEngine      │
+│ • save cursor       │
+│ • stop audio        │
+│ • enter "live" mode │
+└──────────┬──────────┘
+           │
+           ▼
+┌─────────────────────┐
+│ StatelessChatRequest│
+│ • full messages[]   │
+│ • stage + scenes    │
+│ • directorState     │
+│ • agent configs     │
+└──────────┬──────────┘
+           │ POST /api/chat
+           ▼
+┌─────────────────────┐
+│ LangGraph Director  │
+│ • decide next agent │
+│ • stream JSON array │
+│ • text_delta +      │
+│   action events     │
+└──────────┬──────────┘
+           │ SSE
+           ▼
+┌─────────────────────┐
+│ ActionEngine        │
+│ • execute actions   │
+│ • update canvas     │
+│ • play TTS          │
+└─────────────────────┘
+</pre>
+
+<!-- ==================== 8. CONFIGURATION ==================== -->
+<h2 id="configs">8. Configuration & Constants</h2>
+<p>Location: <code>configs/</code></p>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td><code>animation.ts</code></td><td>Enter/exit animation presets (bounce, fade, zoom, flip) with durations/triggers</td></tr>
+  <tr><td><code>chart.ts</code></td><td>ECharts configuration templates and chart-type metadata</td></tr>
+  <tr><td><code>element.ts</code></td><td>Element type labels and minimum dimension constraints</td></tr>
+  <tr><td><code>font.ts</code></td><td>Font family presets and font-size scales</td></tr>
+  <tr><td><code>hotkey.ts</code></td><td>Keyboard shortcut definitions (<code>KEYS</code> enum + categorized registry)</td></tr>
+  <tr><td><code>image-clip.ts</code></td><td>Clip-path presets (rect, ellipse, polygon, star) for image masking</td></tr>
+  <tr><td><code>latex.ts</code></td><td>Pre-built LaTeX formula library (Gaussian, Fourier, Taylor, integrals, trig)</td></tr>
+  <tr><td><code>lines.ts</code></td><td>Line/connector style definitions</td></tr>
+  <tr><td><code>mime.ts</code></td><td>MIME-type-to-extension mapping for audio/video uploads</td></tr>
+  <tr><td><code>shapes.ts</code></td><td>Large SVG path registry (<code>SHAPE_PATH_FORMULAS</code>, <code>SHAPE_LIST</code>)</td></tr>
+  <tr><td><code>storage.ts</code></td><td>localStorage key constants</td></tr>
+  <tr><td><code>symbol.ts</code></td><td>Symbol/icon character map</td></tr>
+  <tr><td><code>theme.ts</code></td><td>Preset color themes (background, fontColor, palette arrays) for slide decks</td></tr>
+</table>
+
+<!-- ==================== 9. INTEGRATIONS ==================== -->
+<h2 id="integrations">9. External Integrations</h2>
+
+<h3>9.1 LLM Providers (18+)</h3>
+<table>
+  <tr><th>Provider</th><th>API Style</th><th>Models</th></tr>
+  <tr><td>OpenAI</td><td>Native</td><td>GPT-5.5, GPT-5.4-mini, GPT-Image-2</td></tr>
+  <tr><td>Anthropic</td><td>Native</td><td>Claude 4, Claude 3.7 Sonnet, etc.</td></tr>
+  <tr><td>Google Gemini</td><td>Native</td><td>Gemini 3 Flash, Gemini 3.1 Pro</td></tr>
+  <tr><td>DeepSeek</td><td>OpenAI-compatible</td><td>DeepSeek-V4, DeepSeek-V3</td></tr>
+  <tr><td>Qwen</td><td>OpenAI-compatible</td><td>Qwen3 series</td></tr>
+  <tr><td>Kimi</td><td>OpenAI-compatible</td><td>Kimi K2 series</td></tr>
+  <tr><td>MiniMax</td><td>Anthropic-compatible</td><td>MiniMax-M2.7, M2.5</td></tr>
+  <tr><td>GLM (Zhipu)</td><td>OpenAI-compatible</td><td>glm-5.1, glm-4-plus</td></tr>
+  <tr><td>SiliconFlow</td><td>OpenAI-compatible</td><td>Various</td></tr>
+  <tr><td>Doubao</td><td>OpenAI-compatible</td><td>Doubao series</td></tr>
+  <tr><td>Tencent</td><td>OpenAI-compatible</td><td>Hy3, Hunyuan</td></tr>
+  <tr><td>Xiaomi</td><td>OpenAI-compatible</td><td>MiMo v2.5</td></tr>
+  <tr><td>Grok (xAI)</td><td>OpenAI-compatible</td><td>Grok 3, Grok 2</td></tr>
+  <tr><td>OpenRouter</td><td>OpenAI-compatible</td><td>Aggregated model access</td></tr>
+  <tr><td>Ollama</td><td>OpenAI-compatible</td><td>Local models (llama, qwen, mistral, gemma)</td></tr>
+  <tr><td>Lemonade</td><td>OpenAI-compatible</td><td>Local LLM / image / TTS / ASR</td></tr>
+</table>
+
+<h3>9.2 TTS Providers</h3>
+<p>OpenAI, Azure, GLM, Qwen, MiniMax, VoxCPM2, ElevenLabs, Lemonade, Browser Native.</p>
+
+<h3>9.3 ASR Providers</h3>
+<p>OpenAI Whisper, Qwen, Lemonade, Browser Native.</p>
+
+<h3>9.4 Image Generation</h3>
+<p>OpenAI, Seedream, Qwen, Nano Banana (Gemini), MiniMax, Grok, Lemonade.</p>
+
+<h3>9.5 Video Generation</h3>
+<p>Seedance, Kling, Veo, Sora, MiniMax, Grok, HappyHorse.</p>
+
+<h3>9.6 Web Search</h3>
+<p>Tavily, Bocha. Grok web search is available via chat completions + search tools.</p>
+
+<h3>9.7 PDF Parsing</h3>
+<p>UnPDF (default), MinerU (advanced: tables, formulas, OCR).</p>
+
+<h3>9.8 OpenClaw Integration</h3>
+<p>External AI assistant integration for Feishu, Slack, Discord, Telegram, WhatsApp, and 20+ messaging apps. Skill files in <code>skills/openmaic/</code>.</p>
+
+<!-- ==================== 10. SECURITY ==================== -->
+<h2 id="security">10. Security Architecture</h2>
+
+<table>
+  <tr><th>Concern</th><th>Implementation</th></tr>
+  <tr><td>Access Control</td><td>Optional <code>ACCESS_CODE</code> env var with HMAC-SHA256 cookie auth (<code>openmaic_access</code>)</td></tr>
+  <tr><td>SSRF Protection</td><td><code>validateUrlForSSRF()</code> on all client-supplied base URLs in production</td></tr>
+  <tr><td>Path Traversal</td><td>Sanitized path resolution on <code>/api/classroom-media/</code></td></tr>
+  <tr><td>API Key Handling</td><td>Server-side resolution with optional client override via headers</td></tr>
+  <tr><td>CSP / Framing</td><td><code>Content-Security-Policy: frame-ancestors</code> + <code>X-Frame-Options</code></td></tr>
+  <tr><td>Request Size</td><td>200MB max body size for uploads (Next.js experimental)</td></tr>
+  <tr><td>Local Network</td><td>Blocked by default in production; <code>ALLOW_LOCAL_NETWORKS</code> required for Ollama</td></tr>
+</table>
+
+<!-- ==================== 11. DEPLOYMENT ==================== -->
+<h2 id="deployment">11. Deployment</h2>
+
+<h3>11.1 Vercel</h3>
+<ul>
+  <li>One-click deploy button in README.</li>
+  <li>Set environment variables (at minimum one LLM API key).</li>
+  <li>Uses serverless functions; no persistent filesystem.</li>
+</ul>
+
+<h3>11.2 Docker</h3>
+<pre><code>cp .env.example .env.local
+# Edit .env.local with API keys
+docker compose up --build
+</code></pre>
+<ul>
+  <li><code>Dockerfile</code> + <code>docker-compose.yml</code> included.</li>
+  <li><code>next.config.ts</code> sets <code>output: 'standalone'</code> for self-contained server.</li>
+</ul>
+
+<h3>11.3 Environment Variables</h3>
+<p>See <code>.env.example</code> for the exhaustive catalog. Key categories:</p>
+<ul>
+  <li>LLM: <code>{PROVIDER}_API_KEY</code>, <code>{PROVIDER}_BASE_URL</code>, <code>{PROVIDER}_MODELS</code></li>
+  <li>TTS: <code>TTS_{PROVIDER}_API_KEY</code>, <code>TTS_{PROVIDER}_BASE_URL</code></li>
+  <li>ASR: <code>ASR_{PROVIDER}_API_KEY</code>, <code>ASR_{PROVIDER}_BASE_URL</code></li>
+  <li>Image: <code>IMAGE_{PROVIDER}_API_KEY</code>, <code>IMAGE_{PROVIDER}_BASE_URL</code></li>
+  <li>Video: <code>VIDEO_{PROVIDER}_API_KEY</code>, <code>VIDEO_{PROVIDER}_BASE_URL</code></li>
+  <li>PDF: <code>PDF_MINERU_BASE_URL</code>, <code>PDF_UNPDF_API_KEY</code></li>
+  <li>Web Search: <code>TAVILY_API_KEY</code>, <code>BOCHA_API_KEY</code></li>
+  <li>Misc: <code>DEFAULT_MODEL</code>, <code>ACCESS_CODE</code>, <code>ALLOW_LOCAL_NETWORKS</code>, <code>ALLOWED_FRAME_ANCESTORS</code>, proxy settings</li>
+</ul>
+
+<!-- ==================== 12. TESTING ==================== -->
+<h2 id="testing">12. Testing & Evaluation</h2>
+
+<h3>12.1 Unit / Integration Tests (Vitest)</h3>
+<p>Location: <code>tests/</code></p>
+<table>
+  <tr><th>Category</th><th>Examples</th></tr>
+  <tr><td>AI Providers</td><td>OpenAI, MiniMax, Anthropic serialization, thinking-config passthrough</td></tr>
+  <tr><td>Audio/TTS</td><td>Lemonade TTS, MiniMax models, WAV utils</td></tr>
+  <tr><td>Generation</td><td>Language directives, video manifest wiring, prompt templating</td></tr>
+  <tr><td>Orchestration</td><td>Whiteboard conflict handling</td></tr>
+  <tr><td>Server</td><td>SSRF guard, provider config, security headers, access code</td></tr>
+  <tr><td>Quiz</td><td>Grading logic, persistence</td></tr>
+  <tr><td>Export</td><td>PPTX correctness</td></tr>
+  <tr><td>Web Search</td><td>Tavily/Bocha adapters</td></tr>
+</table>
+
+<h3>12.2 E2E Tests (Playwright)</h3>
+<p>Location: <code>e2e/</code>. Config in <code>playwright.config.ts</code>.</p>
+
+<h3>12.3 LLM Evaluation Harness</h3>
+<p>Location: <code>eval/</code>. Run manually via <code>pnpm eval:*</code> scripts.</p>
+<ul>
+  <li><strong>Outline Language</strong> — Evaluates whether scene outlines correctly infer teaching language from requirements. LLM-as-judge scoring.</li>
+  <li><strong>Whiteboard Layout</strong> — Captures whiteboard screenshots during chat replays and scores visual quality using a VLM scorer (readability, overlap, placement).</li>
+</ul>
+
+<!-- ==================== 13. PATTERNS ==================== -->
+<h2 id="patterns">13. Key Design Patterns</h2>
+
+<table>
+  <tr><th>Pattern</th><th>Description</th><th>Where</th></tr>
+  <tr><td>Unified Action System</td><td>Single <code>Action</code> union type is the sole interface between AI agents and the presentation layer. Both pre-recorded lectures and live discussions consume the same actions.</td><td><code>lib/types/action.ts</code>, <code>lib/action/engine.ts</code></td></tr>
+  <tr><td>Stateless Backend</td><td>Orchestration backend holds no state. Every request carries the full conversation history, stage data, and director state.</td><td><code>lib/orchestration/director-graph.ts</code>, <code>/api/chat</code></td></tr>
+  <tr><td>LangGraph Director</td><td>Multi-agent conversations use a <code>StateGraph</code> with a director node that can be LLM-based (multi-agent) or pure code (single-agent).</td><td><code>lib/orchestration/director-graph.ts</code></td></tr>
+  <tr><td>Structured Streaming</td><td>Agents output JSON arrays. A custom <code>partial-json</code> parser incrementally emits actions and text deltas for real-time UI updates.</td><td><code>lib/orchestration/stateless-generate.ts</code></td></tr>
+  <tr><td>Zustand + IndexedDB</td><td>Client-side state is managed by Zustand with selective persistence. Media blobs and stage data survive page refreshes.</td><td><code>lib/store/*.ts</code></td></tr>
+  <tr><td>Provider Abstraction</td><td>Every external service (LLM, TTS, ASR, image, video) uses a factory pattern with typed configs, making new providers trivial to add.</td><td><code>lib/ai/providers.ts</code>, <code>lib/audio/tts-providers.ts</code>, <code>lib/media/image-providers.ts</code></td></tr>
+  <tr><td>SceneProvider Bridge</td><td>All renderers consume scene data through <code>SceneProvider</code>, not directly from the store, enabling type-safe updates and granular subscriptions.</td><td><code>lib/contexts/scene-context.tsx</code></td></tr>
+  <tr><td>CanvasStore Separation</td><td><code>CanvasStore</code> is purely UI state (selection, viewport, effects). Slide data lives in <code>stageStore</code> and flows through <code>SceneProvider</code>.</td><td><code>lib/store/canvas.ts</code></td></tr>
+  <tr><td>Playback + Action Engine Separation</td><td><code>PlaybackEngine</code> decides <em>when</em> to act; <code>ActionEngine</code> decides <em>how</em> to act. Keeps <code>Stage.tsx</code> focused on orchestration.</td><td><code>lib/playback/engine.ts</code>, <code>lib/action/engine.ts</code></td></tr>
+</table>
+
+<!-- ==================== APPENDIX ==================== -->
+<h2>Appendix A: Complete Directory Map</h2>
+
+<pre class="ascii-art">
+OpenMAIC/
+├── app/                        # Next.js App Router
+│   ├── api/                    #   ~30 API endpoints
+│   │   ├── generate/           #     Scene generation pipeline
+│   │   ├── generate-classroom/ #     Async classroom job submission
+│   │   ├── chat/               #     Multi-agent discussion (SSE)
+│   │   ├── pbl/                #     Project-Based Learning
+│   │   └── ...                 #     quiz-grade, parse-pdf, web-search, etc.
+│   ├── classroom/[id]/         #   Classroom playback page
+│   └── page.tsx                #   Home page (generation input)
+│
+├── lib/                        # Core business logic
+│   ├── generation/             #   Two-stage lesson generation pipeline
+│   ├── orchestration/          #   LangGraph multi-agent orchestration
+│   ├── playback/               #   Playback state machine
+│   ├── action/                 #   Action execution engine
+│   ├── ai/                     #   LLM provider abstraction
+│   ├── api/                    #   Stage API facade (slide/canvas/scene manipulation)
+│   ├── store/                  #   Zustand state stores
+│   ├── types/                  #   Centralized TypeScript type definitions
+│   ├── audio/                  #   TTS & ASR providers
+│   ├── media/                  #   Image & video generation providers
+│   ├── export/                 #   PPTX & HTML export
+│   ├── hooks/                  #   React custom hooks (55+)
+│   ├── i18n/                   #   Internationalization (zh-CN, en-US, ja, ru)
+│   ├── pbl/                    #   PBL types and logic
+│   ├── utils/                  #   Utilities (audio-player, iframe patching, etc.)
+│   ├── server/                 #   Server-side utilities (api-response, resolve-model, SSRF)
+│   └── contexts/               #   React contexts (SceneProvider)
+│
+├── components/                 # React UI components
+│   ├── slide-renderer/         #   Canvas-based slide editor & renderer (PPTist fork)
+│   ├── scene-renderers/        #   Quiz, Interactive, PBL renderers
+│   ├── generation/             #   Lesson generation toolbar & progress
+│   ├── chat/                   #   Chat area & session management
+│   ├── settings/               #   Settings panel
+│   ├── whiteboard/             #   SVG-based whiteboard drawing
+│   ├── agent/                  #   Agent avatar, config, info bar
+│   ├── roundtable/             #   Playback overlay (avatars, speech bubbles)
+│   ├── ui/                     #   Base UI primitives (shadcn/ui + Radix)
+│   └── ai-elements/            #   Reusable streaming/AI UI primitives
+│
+├── packages/                   # Workspace packages
+│   ├── pptxgenjs/              #   Customized PowerPoint generation (fork)
+│   └── mathml2omml/            #   MathML → Office Math conversion
+│
+├── skills/                     # OpenClaw / ClawHub skills
+│   └── openmaic/               #   Guided setup & generation SOP for chat apps
+│
+├── configs/                    # Shared constants (shapes, fonts, hotkeys, themes)
+├── tests/                      # Vitest unit/integration tests
+├── eval/                       # LLM evaluation harness (outline-language, whiteboard-layout)
+├── e2e/                        # Playwright end-to-end tests
+├── public/                     # Static assets (logos, avatars)
+└── scripts/                    # Build/dev scripts (i18n key checker)
+</pre>
+
+<h2>Appendix B: License & Commercial Note</h2>
+<p>The project is licensed under <strong>AGPL-3.0</strong>. For commercial licensing inquiries: <code>thu_maic@tsinghua.edu.cn</code>.</p>
+<p>This architecture specification is extracted for <strong>private study and rebuilding purposes only</strong>.</p>
+
+<hr style="border-color:var(--border); margin-top:3em;">
+<p style="color:var(--text-muted); font-size:0.85em; text-align:center;">
+  Generated by Kimi Code CLI · Branch: <code>docs/architecture-summary</code> · Commit: <code>757ac07</code><br>
+  For private use only. Do not distribute.
+</p>
+
+</main>
+</div>
+</body>
+</html>
